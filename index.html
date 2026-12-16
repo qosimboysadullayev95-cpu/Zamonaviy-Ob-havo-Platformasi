@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ObHavo — Zamonaviy Ob-Havo Platformasi</title>
+  <meta name="description" content="O'zbekiston viloyatlari va dunyo shaharlari bo'yicha real vaqtdagi aniq ob-havo, havo sifati (AQI), aqlli tavsiyalar, 24 soatlik soatbay va 7 kunlik prognoz.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌤️</text></svg>">
+  
+  <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-default">
+
+  <!-- Dinamik Ob-Havo Fon Qatlami va Effektlari -->
+  <div class="weather-bg-fx" id="weatherBgFx">
+    <div class="fx-layer clouds-fx"></div>
+    <div class="fx-layer rain-fx" id="rainFx"></div>
+    <div class="fx-layer snow-fx" id="snowFx"></div>
+    <div class="fx-layer stars-fx" id="starsFx"></div>
+    <div class="fx-layer sun-glow-fx" id="sunGlowFx"></div>
+  </div>
+
+  <!-- Bildirishnomalar (Toast) konteyneri -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="app-container">
+    
+    <!-- Yuqori Navigatsiya va Boshqaruv -->
+    <header class="app-header">
+      <div class="brand" id="brandHomeBtn" title="Bosh shaharga qaytish">
+        <div class="brand-logo">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="url(#brandGrad)" stroke="none"/>
+            <circle cx="12" cy="7" r="3" fill="#FBBF24" opacity="0.8"/>
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="100%" stop-color="#818CF8"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">ObHavo<span class="brand-highlight">.uz</span></span>
+          <span class="brand-subtitle">Aniq & Jonli Prognoz</span>
+        </div>
+      </div>
+
+      <!-- Qidiruv maydoni -->
+      <div class="search-section">
+        <div class="search-box-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="Viloyat, shahar yoki tuman qidiring... ( / )" 
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button id="clearSearchBtn" class="clear-btn" title="Tozalash" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          
+          <!-- Qidiruv natijalari taklifi (Dropdown) -->
+          <div class="search-dropdown" id="searchDropdown"></div>
+        </div>
+
+        <!-- Lokatsiyani aniqlash tugmasi -->
+        <button id="geoBtn" class="action-btn geo-btn" title="Mening hozirgi joylashuvimni aniqlash">
+          <svg class="geo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+          </svg>
+          <span class="geo-btn-text">Joylashuvim</span>
+        </button>
+      </div>
+
+      <!-- Boshqaruv tugmalari: Yangilash, Sevimlilar va Birliklar -->
+      <div class="header-actions">
+        <button id="refreshWeatherBtn" class="icon-toggle-btn" title="Ma'lumotlarni yangilash">
+          <svg class="refresh-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </button>
+
+        <button id="favoritesToggleBtn" class="icon-toggle-btn" title="Saqlangan shaharlar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="fav-count-badge" id="favCountBadge" style="display: none;">0</span>
+        </button>
+
+        <div class="unit-toggle" id="unitToggle" title="Harorat birligi">
+          <button class="unit-btn active" data-unit="c">°C</button>
+          <button class="unit-btn" data-unit="f">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- O'zbekiston viloyatlari va yirik shaharlari tezkor teglari -->
+    <section class="quick-cities-bar">
+      <div class="quick-cities-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+        <span>Tezkor tanlash:</span>
+      </div>
+      <div class="quick-chips-scroll" id="quickChipsScroll">
+        <button class="city-chip active" data-city="Toshkent" data-lat="41.2646" data-lon="69.2163">Toshkent</button>
+        <button class="city-chip" data-city="Samarqand" data-lat="39.6542" data-lon="66.9597">Samarqand</button>
+        <button class="city-chip" data-city="Buxoro" data-lat="39.7747" data-lon="64.4286">Buxoro</button>
+        <button class="city-chip" data-city="Andijon" data-lat="40.7821" data-lon="72.3442">Andijon</button>
+        <button class="city-chip" data-city="Farg‘ona" data-lat="40.3842" data-lon="71.7843">Farg‘ona</button>
+        <button class="city-chip" data-city="Namangan" data-lat="40.9983" data-lon="71.6726">Namangan</button>
+        <button class="city-chip" data-city="Xiva" data-lat="41.3783" data-lon="60.3639">Xiva</button>
+        <button class="city-chip" data-city="Urganch" data-lat="41.55" data-lon="60.6333">Urganch</button>
+        <button class="city-chip" data-city="Qarshi" data-lat="38.8606" data-lon="65.7891">Qarshi</button>
+        <button class="city-chip" data-city="Termiz" data-lat="37.2242" data-lon="67.2783">Termiz</button>
+        <button class="city-chip" data-city="Nukus" data-lat="42.4531" data-lon="59.6103">Nukus</button>
+        <button class="city-chip" data-city="Navoiy" data-lat="40.0844" data-lon="65.3792">Navoiy</button>
+        <button class="city-chip" data-city="Jizzax" data-lat="40.1158" data-lon="67.8422">Jizzax</button>
+        <button class="city-chip" data-city="Guliston" data-lat="40.4897" data-lon="68.7842">Guliston</button>
+      </div>
+    </section>
+
+    <!-- Saqlangan Shaharlar Modali / Paneli -->
+    <div class="favorites-drawer" id="favoritesDrawer">
+      <div class="drawer-header">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          Saqlangan Shaharlar
+        </h3>
+        <button class="close-drawer-btn" id="closeDrawerBtn">&times;</button>
+      </div>
+      <div class="favorites-list" id="favoritesList">
+        <p class="empty-fav-msg">Hozircha saqlangan shaharlar yo'q. Biror shaharni saqlash uchun karta ustidagi yurakcha tugmasini bosing.</p>
+      </div>
+    </div>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Asosiy Tarkib (Loading / Xatolik / Ma'lumotlar) -->
+    <main class="main-content">
+      
+      <!-- Yuklanish holati (Skeleton Loader) -->
+      <div class="loader-state" id="loaderState" style="display: none;">
+        <div class="spinner"></div>
+        <p class="loader-text">Eng so'nggi ob-havo ma'lumotlari yuklanmoqda...</p>
+      </div>
+
+      <!-- Xatolik holati -->
+      <div class="error-banner" id="errorBanner" style="display: none;">
+        <div class="error-icon">⚠️</div>
+        <div class="error-info">
+          <h4 id="errorTitle">Xatolik yuz berdi</h4>
+          <p id="errorMessage">Ma'lumotlarni yuklab bo'lmadi. Iltimos qaytadan urinib ko'ring.</p>
+        </div>
+        <button id="errorRetryBtn" class="retry-btn">Qayta urinish</button>
+      </div>
+
+      <!-- Ob-havo Asosiy Paneli (Dashboard) -->
+      <div class="dashboard-grid" id="dashboard">
+        
+        <!-- 1. Qism: Hero Card - Joriy Ob-Havo Katta Kartasi -->
+        <section class="card hero-card" id="heroCard">
+          <div class="hero-top">
+            <div class="location-meta">
+              <div class="location-badges-row">
+                <div class="location-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                  <span id="locationSourceText">Aniqlangan joylashuv</span>
+                </div>
+                <span class="aqi-hero-pill" id="heroAqiPill" style="display: none;"></span>
+              </div>
+              <h1 class="city-name" id="cityName">Toshkent</h1>
+              <p class="city-region" id="cityRegion">Toshkent Shahri, Oʻzbekiston</p>
+              <div class="current-time-tag" id="currentTimeTag">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span id="currentDateStr">Bugun, 16-dekabr</span>
+                <span class="dot-separator">•</span>
+                <span id="liveClockStr">--:--</span>
+                <span class="dot-separator">•</span>
+                <span id="lastUpdatedStr" class="last-updated-tag">Jonli</span>
+              </div>
+            </div>
+
+            <!-- Ulashish va Saqlash tugmalari -->
+            <div class="hero-top-actions">
+              <button class="hero-action-btn" id="shareWeatherBtn" title="Ob-havo ma'lumotini nusxalash">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+              </button>
+              <button class="save-city-btn" id="saveCityBtn" title="Bu shaharni sevimlilarga saqlash">
+                <svg class="heart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hero-center">
+            <div class="weather-visual-block">
+              <div class="weather-art-container" id="weatherArtContainer">
+                <!-- Jonli SVG Animatsiyali Ikonka shu yerga tushadi -->
+              </div>
+            </div>
+            <div class="temperature-display">
+              <div class="temp-row">
+                <span class="temp-number" id="currentTemp">--</span>
+                <span class="temp-unit" id="currentTempUnit">°C</span>
+              </div>
+              <div class="weather-condition-title" id="weatherConditionTitle">Yuklanmoqda...</div>
+              <div class="temp-range-pills">
+                <span class="range-pill max">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
+                  </svg>
+                  <span>Maks: </span><b id="todayMaxTemp">--°</b>
+                </span>
+                <span class="range-pill min">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
+                  </svg>
+                  <span>Min: </span><b id="todayMinTemp">--°</b>
+                </span>
+                <span class="range-pill feels">
+                  <span>His etilishi: </span><b id="apparentTemp">--°</b>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-footer-stats">
+            <div class="mini-stat">
+              <span class="stat-icon">💧</span>
+              <div class="mini-stat-info">
+                <span class="stat-lbl">Yog'in ehtimoli</span>
+                <b class="stat-val" id="precipProbVal">0%</b>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <span class="stat-icon">💨</span>
+              <div class="mini-stat-info">
+                <span class="stat-lbl">Shamol tezligi</span>
+                <b class="stat-val" id="heroWindVal">0 km/s</b>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <span class="stat-icon">☀️</span>
+              <div class="mini-stat-info">
+                <span class="stat-lbl">UV Indeksi</span>
+                <b class="stat-val" id="heroUvVal">Past (0)</b>
+              </div>
+            </div>
+            <div class="mini-stat">
+              <span class="stat-icon">💦</span>
+              <div class="mini-stat-info">
+                <span class="stat-lbl">Havo namligi</span>
+                <b class="stat-val" id="heroHumidityVal">0%</b>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Qism: MUKAMMAL AQLLI OB-HAVO TAVSIYALARI BLOKI -->
+        <section class="card smart-advice-section" id="smartAdviceSection">
+          <div class="section-card-header advice-top-header">
+            <div class="header-left">
+              <div class="section-icon-badge advice-spark-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 18h6"></path>
+                  <path d="M10 22h4"></path>
+                  <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"></path>
+                </svg>
+              </div>
+              <div>
+                <h3 class="section-card-title">Aqlli Tavsiyalar</h3>
+                <p class="section-card-desc">Joriy sharoit, soatbay o‘zgarishlar va havo sifati asosidagi shaxsiy maslahatlar</p>
+              </div>
+            </div>
+
+            <!-- Qulaylik Indeksi (Comfort Score) -->
+            <div class="comfort-score-pill" id="comfortScorePill" title="Havo harorati, shamol, namlik va havo sifati asosida hisoblangan qulaylik darajasi">
+              <div class="comfort-ring" id="comfortRing">
+                <span id="comfortScoreVal">--</span>
+              </div>
+              <div class="comfort-meta">
+                <span class="comfort-lbl">Qulaylik indeksi</span>
+                <b class="comfort-status" id="comfortStatusText">Hisoblanmoqda...</b>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kunlik Aqlli Xulosa va Eng Qulay Vaqt -->
+          <div class="advice-summary-bar" id="adviceSummaryBar">
+            <div class="summary-insight">
+              <span class="summary-pulse-dot"></span>
+              <p id="adviceSummaryText">Ob-havo tahlil qilinmoqda...</p>
+            </div>
+            <div class="best-window-chip" id="bestWindowChip" style="display: none;">
+              <span>⏰ Eng qulay vaqt:</span>
+              <b id="bestWindowTime">--:--</b>
+            </div>
+          </div>
+
+          <!-- Kategoriya Filtrlari -->
+          <div class="advice-filter-bar" id="adviceFilterBar" role="tablist" aria-label="Tavsiya toifalari">
+            <button class="advice-filter-btn active" data-category="all">✨ Barchasi</button>
+            <button class="advice-filter-btn" data-category="outfit">🧥 Kiyim-kechak</button>
+            <button class="advice-filter-btn" data-category="health">🫁 Salomatlik & Havo</button>
+            <button class="advice-filter-btn" data-category="outdoor">🏃 Sayr & Sport</button>
+            <button class="advice-filter-btn" data-category="travel">🚗 Yo‘l & Uy</button>
+          </div>
+
+          <!-- Tavsiya Kartalari Gridi -->
+          <div class="advice-grid" id="smartAdviceGrid">
+            <!-- Tavsiyalar JavaScript orqali avtomatik yuklanadi -->
+          </div>
+        </section>
+
+        <!-- 3. Qism: 24 SOATLIK PROGNOZ -->
+        <section class="card hourly-forecast-card">
+          <div class="section-card-header">
+            <div class="header-left">
+              <div class="section-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 14 14"></polyline>
+                </svg>
+              </div>
+              <div>
+                <h3 class="section-card-title">24 Soatlik Prognoz</h3>
+                <p class="section-card-desc">Har bir soatdagi harorat, ob-havo holati va yog'in kutilishi</p>
+              </div>
+            </div>
+            <div class="hourly-controls-group">
+              <div class="hourly-view-toggle" id="hourlyViewToggle">
+                <button class="view-mode-btn active" data-view="cards">Kartalar</button>
+                <button class="view-mode-btn" data-view="chart">Grafik</button>
+              </div>
+              <div class="hourly-nav-btns" id="hourlyNavBtns">
+                <button class="nav-arrow-btn" id="hourlyScrollLeft" title="Chapga">‹</button>
+                <button class="nav-arrow-btn" id="hourlyScrollRight" title="O'ngga">›</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hourly-cards-wrapper" id="hourlyCardsWrapper">
+            <!-- 24 soatlik kartochkalar JS orqali dinamik yaratiladi -->
+          </div>
+
+          <div class="hourly-chart-wrapper" id="hourlyChartWrapper" style="display: none;">
+            <!-- 24 soatlik SVG chiziqli grafik JS orqali yaratiladi -->
+          </div>
+        </section>
+
+        <!-- 4. Qism: Kengaytirilgan Tafsilotlar (8 ta asosiy ko'rsatkich) -->
+        <section class="details-section">
+          <div class="section-card-header no-border">
+            <div class="header-left">
+              <div class="section-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                </svg>
+              </div>
+              <h3 class="section-card-title">Kengaytirilgan Ob-Havo Ko'rsatkichlari</h3>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            
+            <!-- 1. Shamol kartasi -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">💨</span>
+                <span class="metric-name">Shamol</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="windSpeedVal">--</span>
+                  <small>km/soat</small>
+                </div>
+                <div class="wind-direction-row">
+                  <div class="compass-pointer" id="compassPointer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 19 21 12 17 5 21 12 2" fill="currentColor"></polygon>
+                    </svg>
+                  </div>
+                  <span class="compass-label" id="windDirectionLabel">Shimoliy</span>
+                  <span class="compass-deg" id="windDirectionDeg">(0°)</span>
+                </div>
+              </div>
+              <div class="metric-footer" id="windComfortText">Yengil shabada</div>
+            </div>
+
+            <!-- 2. Namlik kartasi -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">💧</span>
+                <span class="metric-name">Namlik & Shudring</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="humidityVal">--</span>
+                  <small>%</small>
+                </div>
+                <div class="progress-bar-container">
+                  <div class="progress-bar-fill" id="humidityBar" style="width: 50%;"></div>
+                </div>
+              </div>
+              <div class="metric-footer" id="humidityStatusText">Me'yorda</div>
+            </div>
+
+            <!-- 3. UV Indeksi -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">☀️</span>
+                <span class="metric-name">UV Indeksi</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="uvIndexVal">--</span>
+                  <small id="uvIndexBadge">Past</small>
+                </div>
+                <div class="uv-gauge-bar">
+                  <div class="uv-gauge-indicator" id="uvGaugeIndicator" style="left: 10%;"></div>
+                </div>
+              </div>
+              <div class="metric-footer" id="uvAdviceText">Xavfsiz daraja</div>
+            </div>
+
+            <!-- 4. His etilishi -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">🌡️</span>
+                <span class="metric-name">His etilishi</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="feelsLikeDetail">--</span>
+                  <small class="unit-symbol">°C</small>
+                </div>
+                <p class="metric-subtext" id="feelsLikeDesc">Haqiqiy haroratga yaqin</p>
+              </div>
+              <div class="metric-footer">Shamol va namlik ta'sirida</div>
+            </div>
+
+            <!-- 5. Bosim -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">⏲️</span>
+                <span class="metric-name">Bosim</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="pressureVal">--</span>
+                  <small>hPa</small>
+                </div>
+                <p class="metric-subtext" id="pressureMmVal">≈ 760 mm sim. ust.</p>
+              </div>
+              <div class="metric-footer" id="pressureStatus">Normal atmosfera bosimi</div>
+            </div>
+
+            <!-- 6. Quyosh chiqishi va botishi -->
+            <div class="metric-card sun-cycle-card">
+              <div class="metric-head">
+                <span class="metric-icon">🌅</span>
+                <span class="metric-name">Quyosh Harakati</span>
+              </div>
+              <div class="sun-times-row">
+                <div class="sun-item">
+                  <span class="sun-item-icon">🌅</span>
+                  <span class="sun-item-lbl">Chiqishi</span>
+                  <b class="sun-item-time" id="sunriseTime">07:05</b>
+                </div>
+                <div class="sun-arc-visual">
+                  <div class="sun-path-line"></div>
+                  <div class="sun-orb" id="sunOrb">☀️</div>
+                </div>
+                <div class="sun-item">
+                  <span class="sun-item-icon">🌇</span>
+                  <span class="sun-item-lbl">Botishi</span>
+                  <b class="sun-item-time" id="sunsetTime">17:18</b>
+                </div>
+              </div>
+              <div class="metric-footer" id="dayLengthText">Kun uzunligi: 10 soat 13 daqiqa</div>
+            </div>
+
+            <!-- 7. Havo Sifati (AQI) -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">🫁</span>
+                <span class="metric-name">Havo Sifati (AQI)</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="aqiVal">--</span>
+                  <small id="aqiBadge">Yuklanmoqda</small>
+                </div>
+                <div class="aqi-gauge-bar">
+                  <div class="uv-gauge-indicator" id="aqiGaugeIndicator" style="left: 10%;"></div>
+                </div>
+              </div>
+              <div class="metric-footer" id="aqiDetailText">PM2.5 va chang ko‘rsatkichlari</div>
+            </div>
+
+            <!-- 8. Ko'rish masofasi & Bulutlilik -->
+            <div class="metric-card">
+              <div class="metric-head">
+                <span class="metric-icon">👁️</span>
+                <span class="metric-name">Ko‘rish & Bulut</span>
+              </div>
+              <div class="metric-body">
+                <div class="metric-big-val">
+                  <span id="visibilityVal">--</span>
+                  <small>km</small>
+                </div>
+                <p class="metric-subtext" id="cloudCoverText">Bulutlilik: --%</p>
+              </div>
+              <div class="metric-footer" id="visibilityStatusText">Yo‘llarda ko‘rinish a’lo</div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- 5. Qism: 7 Kunlik Haftalik Prognoz -->
+        <section class="card weekly-forecast-card">
+          <div class="section-card-header">
+            <div class="header-left">
+              <div class="section-icon-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <div>
+                <h3 class="section-card-title">7 Kunlik Ob-Havo Prognozi</h3>
+                <p class="section-card-desc">Kelgusi haftadagi o'zgarishlar (batafsil ko‘rish uchun kun ustiga bosing)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="weekly-list" id="weeklyList">
+            <!-- 7 kunlik kunlar JS orqali generatsiya qilinadi -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Pastki qism (Footer) -->
+    <footer class="app-footer">
+      <div class="footer-content">
+        <p class="footer-desc">
+          O'zbekiston Milliy va Global meteorologik ma'lumotlar bazasi asosida ishlaydi. 
+          Har soatlik aniq ma'lumotlar, havo sifati (AQI) va WMO xalqaro standartlari.
+        </p>
+        <div class="footer-meta">
+          <span>Tizim: <b>Open-Meteo & WMO</b></span>
+          <span class="dot">•</span>
+          <span>Yangilanish: <b>Jonli</b></span>
+          <span class="dot">•</span>
+          <span>© 2026 ObHavo Platformasi</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
